@@ -211,6 +211,7 @@ jobs:
               import android.os.Bundle;
               import android.webkit.WebView;
               import android.webkit.WebSettings;
+              import android.webkit.WebChromeClient;
               import android.webkit.JavascriptInterface;
               import android.content.Intent;
               import android.content.IntentFilter;
@@ -227,6 +228,7 @@ jobs:
                   protected void onCreate(Bundle savedInstanceState) {
                       super.onCreate(savedInstanceState);
                       webView = new WebView(this);
+                      webView.setWebChromeClient(new WebChromeClient());
                       WebSettings ws = webView.getSettings();
                       ws.setJavaScriptEnabled(true);
                       ws.setDomStorageEnabled(true);
