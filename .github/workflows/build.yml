@@ -348,6 +348,10 @@ jobs:
               .nav-item { text-align: center; color: #64748b; font-size: 10px; font-weight: 700; cursor: pointer; padding: 5px 9px; border-radius: 18px; }
               .nav-item.active { background: #ecfccb; color: #4d7c0f; }
               .nav-icon { font-size: 18px; display: block; margin-bottom: 1px; }
+              .sup { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; }
+              .sup b { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+              .sup span { font-weight: 800; color: #16a34a; font-size: 14px; }
+              .sup button { width: auto; margin: 0; padding: 6px 10px; background: #fee2e2; color: #dc2626; border-radius: 10px; font-size: 13px; }
               .tab { display: none; }
               .tab.active { display: block; }
               </style>
@@ -423,6 +427,10 @@ jobs:
                     </div>
                     <button class="btn-main" onclick="updateGoal()">Apply Goal Changes</button>
                     <button class="btn-main btn-red" onclick="resetAll()">Reset Today's Data (₹0)</button>
+                    <div class="sec-title" style="margin-top:16px;"><span>🏆 Remove Supporter</span></div>
+                    <div class="row" style="margin-bottom:8px;"><span style="font-weight:700; font-size:13px;">Goal total-la irundhum kuraikka</span>
+                      <label class="switch"><input type="checkbox" id="subGoal"><span class="slider"></span></label></div>
+                    <div id="supEdit"><div class="empty">Loading...</div></div>
                   </div>
                 </div>
 
@@ -579,6 +587,7 @@ jobs:
                   $('curTotal').value = d.current || 0;
                   $('targetGoal').value = d.target || 1000;
                   $('goalTitle').value = d.title || "";
+                  renderSup(d.supporters);
                 } catch (e) { addNativeLog("⚠️ State load error: " + e.message); }
               }
               async function updateGoal() {
@@ -602,6 +611,31 @@ jobs:
                   addNativeLog("🧹 Reset Today's Data to ₹0!");
                   loadState();
                 } catch (e) { addNativeLog("❌ Reset error: " + e.message); }
+              }
+
+              /* ---- remove supporter (Target tab) ---- */
+              var supList = [];
+              function renderSup(sup) {
+                supList = Object.keys(sup || {}).map(function(k) { return {k: k, v: Number(sup[k]) || 0}; })
+                  .filter(function(x) { return x.v > 0; })
+                  .sort(function(a, b) { return b.v - a.v; });
+                var box = $('supEdit');
+                if (!supList.length) { box.innerHTML = '<div class="empty">No supporters yet</div>'; return; }
+                box.innerHTML = supList.map(function(x, i) {
+                  return '<div class="sup"><b>#' + (i + 1) + ' ' + esc(x.k) + '</b><span>₹' + esc(x.v) + '</span><button onclick="removeSup(' + i + ')">✕</button></div>';
+                }).join('');
+              }
+              async function removeSup(i) {
+                var x = supList[i];
+                if (!x || !confirm(x.k + ' (₹' + x.v + ') remove pannava?')) return;
+                try {
+                  var r = await fetch(db() + "/state/supporters/" + encodeURIComponent(x.k) + ".json", {method: "DELETE"});
+                  if ($('subGoal').checked) {
+                    await fetch(db() + "/state.json", {method: "PATCH", headers: J, body: JSON.stringify({current: {".sv": {"increment": -x.v}}})});
+                  }
+                  addNativeLog(r.ok ? "🗑️ Removed " + x.k : "❌ Remove error: HTTP " + r.status);
+                  loadState();
+                } catch (e) { addNativeLog("❌ Remove error: " + e.message); }
               }
 
               /* ---- themes / config ---- */
